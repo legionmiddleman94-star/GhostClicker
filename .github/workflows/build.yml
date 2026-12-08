@@ -1,0 +1,41 @@
+name: Build GhostClicker APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract GhostClicker
+        run: unzip -o GhostClicker-1.0.2-reviewed-source.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        working-directory: GhostClicker
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+
+      - name: Rename APK
+        run: cp GhostClicker/app/build/outputs/apk/debug/app-debug.apk GhostClicker.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GhostClicker-APK
+          path: GhostClicker.apk
